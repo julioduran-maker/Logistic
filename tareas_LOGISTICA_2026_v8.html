@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Logística — Tablero de tareas 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0e0e10;--surface:#17171a;--surface2:#1e1e22;
+  --border:#2a2a30;--border2:#363640;
+  --text:#e8e8ee;--text2:#888896;--text3:#555560;
+  --accent:#7c6af7;--accent2:#a89ef8;
+  --green:#3ecf8e;--amber:#f59e0b;--red:#ef4444;
+  --tag-r:#2a1a1a;--tag-rt:#ef4444;
+  --tag-g:#0d2218;--tag-gt:#3ecf8e;
+  --tag-a:#2a1e0a;--tag-at:#f59e0b;
+  --tag-p:#1a1a2e;--tag-pt:#a89ef8;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;min-height:100vh}
+header{padding:1.5rem 2.5rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+h1{font-size:18px;font-weight:500;letter-spacing:-0.3px}
+.subtitle{font-size:12px;color:var(--text2);margin-top:2px}
+.header-right{display:flex;gap:8px;align-items:center}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.live-label{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:5px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+button{font-family:'DM Sans',sans-serif;cursor:pointer;border:none;outline:none}
+.btn{padding:7px 16px;border-radius:8px;font-size:13px;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent2);color:#0e0e10}
+.btn-ghost{background:transparent;color:var(--text2);border:1px solid var(--border2)}
+.btn-ghost:hover{color:var(--text);background:var(--surface2)}
+.toolbar{padding:.9rem 2.5rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.search-wrap{position:relative;flex:1;min-width:180px;max-width:320px}
+.search-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 12px 7px 32px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif}
+.search-wrap input:focus{outline:none;border-color:var(--accent)}
+.search-wrap input::placeholder{color:var(--text3)}
+.si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--text3);font-size:13px;pointer-events:none}
+.chip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;background:var(--surface2);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s}
+.chip:hover,.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.cnt{background:var(--surface2);border:1px solid var(--border);color:var(--text2);font-size:12px;padding:4px 10px;border-radius:6px;font-family:'DM Mono',monospace}
+.table-wrap{overflow-x:auto;padding:0 2.5rem 3rem}
+table{width:100%;border-collapse:collapse;min-width:860px}
+thead tr{border-bottom:1px solid var(--border)}
+th{padding:10px 12px;text-align:left;font-size:11px;font-weight:500;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;white-space:nowrap;cursor:pointer;user-select:none;transition:color .15s}
+th:hover{color:var(--text2)}
+th.sorted{color:var(--accent)}
+tbody tr{border-bottom:1px solid var(--border);transition:background .1s}
+tbody tr:hover{background:var(--surface)}
+tbody tr.dep{opacity:.4}
+td{padding:9px 12px;font-size:13px;vertical-align:middle}
+.rn{color:var(--text3);font-family:'DM Mono',monospace;font-size:11px;width:32px;text-align:right}
+.task-name{font-weight:500}
+.task-name a{color:var(--accent2);text-decoration:none}
+.task-name a:hover{text-decoration:underline}
+.sbadge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:5px;font-size:11px;font-weight:500;white-space:nowrap}
+.sbadge .d{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.s-a{background:var(--tag-g);color:var(--tag-gt)}.s-a .d{background:var(--green)}
+.s-d{background:var(--tag-r);color:var(--tag-rt)}.s-d .d{background:var(--red)}
+.s-p{background:var(--tag-a);color:var(--tag-at)}.s-p .d{background:var(--amber)}
+.s-r{background:var(--tag-p);color:var(--tag-pt)}.s-r .d{background:var(--accent)}
+.ow{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:5px;background:var(--surface2);border:1px solid var(--border);font-size:11px;white-space:nowrap}
+.av{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0}
+.av-c{background:#2a1a3e;color:#a89ef8}.av-m{background:#0d2218;color:#3ecf8e}.av-j{background:#1a2a1a;color:#5ecb6e}.av-t{background:#1a1a2e;color:#888}
+.op{display:inline-flex;padding:2px 9px;border-radius:5px;font-size:11px;font-weight:500;white-space:nowrap}
+.op-m{background:var(--tag-r);color:var(--tag-rt)}
+.op-s{background:var(--tag-a);color:var(--tag-at)}
+.op-a{background:var(--tag-g);color:var(--tag-gt)}
+.fq{font-size:12px;color:var(--text2)}
+.acts{display:flex;gap:4px;opacity:0;transition:opacity .15s}
+tbody tr:hover .acts{opacity:1}
+.ab{width:24px;height:24px;border-radius:5px;background:transparent;border:1px solid var(--border);color:var(--text3);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:all .1s}
+.ab:hover{background:var(--surface2);color:var(--text);border-color:var(--border2)}
+.ab.del:hover{background:#2a1010;color:var(--red);border-color:var(--red)}
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;align-items:center;justify-content:center}
+.modal-ov.open{display:flex}
+.modal{background:var(--surface2);border:1px solid var(--border2);border-radius:14px;padding:1.75rem;width:460px;max-width:95vw;max-height:90vh;overflow-y:auto}
+.modal h2{font-size:15px;font-weight:500;margin-bottom:1.25rem}
+.fr{margin-bottom:.9rem}
+.fr label{display:block;font-size:11px;color:var(--text2);margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.fr input,.fr select,.fr textarea{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:8px 11px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none}
+.fr input:focus,.fr select:focus,.fr textarea:focus{border-color:var(--accent)}
+.fr textarea{resize:vertical;min-height:56px}
+.fr select option{background:var(--surface2)}
+.fa{display:flex;gap:8px;margin-top:1.25rem;justify-content:flex-end}
+.empty{padding:3rem;text-align:center;color:var(--text3);font-size:13px}
+.loading{padding:3rem;text-align:center;color:var(--text2);font-size:13px;display:flex;align-items:center;justify-content:center;gap:10px}
+.spin{width:16px;height:16px;border:2px solid var(--border2);border-top-color:var(--accent);border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;bottom:2rem;right:2rem;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:11px 16px;font-size:13px;color:var(--text);z-index:200;opacity:0;transform:translateY(8px);transition:all .2s;pointer-events:none;display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translateY(0)}
+.toast.err{border-color:var(--red);color:var(--red)}
+@keyframes fi{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+tbody tr{animation:fi .12s ease}
+/* country switch */
+.country-sw{display:flex;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:4px;gap:3px;width:fit-content}
+.csw{padding:7px 20px;border-radius:7px;border:none;background:transparent;color:var(--text3);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+.csw:hover{color:var(--text2)}
+.csw.active{background:var(--surface);color:var(--text);border:1px solid var(--border2)}
+.csw .ctag{font-family:'DM Mono',monospace;font-size:9px;font-weight:700;padding:1px 6px;border-radius:4px;letter-spacing:.04em}
+.csw-mx .ctag{background:rgba(255,255,255,.08);color:#ddd}
+.csw-co .ctag{background:rgba(168,158,248,.12);color:var(--accent2)}
+.csw-br .ctag{background:rgba(62,207,100,.12);color:#5ecb6e}
+.csw-all .ctag{background:rgba(62,207,142,.08);color:var(--green)}
+.country-header{padding:.5rem 2.5rem;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.country-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.country-badge{font-size:11px;font-weight:600;padding:3px 12px;border-radius:20px;font-family:'DM Mono',monospace}
+.cb-mx{background:rgba(255,255,255,.07);color:#ccc;border:1px solid rgba(255,255,255,.12)}
+.cb-co{background:rgba(168,158,248,.1);color:var(--accent2);border:1px solid rgba(168,158,248,.2)}
+.cb-br{background:rgba(62,207,100,.08);color:#5ecb6e;border:1px solid rgba(62,207,100,.18)}
+.cb-all{background:rgba(62,207,142,.08);color:var(--green);border:1px solid rgba(62,207,142,.15)}
+.team-chips{display:flex;gap:6px;flex-wrap:wrap}
+.team-chip{font-size:11px;padding:2px 10px;border-radius:20px;background:var(--surface2);border:1px solid var(--border);color:var(--text2)}
+/* descripcion cell */
+.desc-cell{font-size:11px;color:var(--text3);max-width:200px;line-height:1.45}
+.desc-full{white-space:normal;word-break:break-word;color:var(--text2)}
+.desc-short{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;cursor:pointer}
+.desc-short:hover{color:var(--text2)}
+.desc-toggle{font-size:10px;color:var(--text3);margin-top:2px;cursor:pointer;text-decoration:underline;display:block;user-select:none}
+.desc-toggle:hover{color:var(--text2)}
+/* notas expandibles */
+.nota-short{font-size:11px;color:var(--text2);max-width:180px;cursor:pointer;line-height:1.45;display:block}
+.nota-full{font-size:11px;color:var(--text2);max-width:200px;line-height:1.55;white-space:normal;word-break:break-word;display:block}
+.nota-toggle{font-size:10px;color:var(--text3);margin-top:3px;cursor:pointer;text-decoration:underline;display:block;user-select:none}
+.nota-toggle:hover{color:var(--text2)}
+/* automatizacion badge */
+.auto-yes{display:inline-flex;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:500;white-space:nowrap;max-width:150px;overflow:hidden;text-overflow:ellipsis;background:var(--tag-g);color:var(--tag-gt);border:1px solid rgba(62,207,142,.15)}
+.auto-no{display:inline-flex;padding:2px 8px;border-radius:5px;font-size:11px;color:var(--text3);background:transparent}
+/* owner filter row */
+.owner-bar{padding:.6rem 2.5rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.oc-lbl{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;white-space:nowrap;margin-right:2px}
+.ochip{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;background:var(--surface2);border:1px solid var(--border);color:var(--text2);cursor:pointer;transition:all .15s;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.ochip:hover{color:var(--text)}
+.ochip.active{background:rgba(124,106,247,.15);color:var(--accent2);border-color:rgba(168,158,248,.35)}
+.oav{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;flex-shrink:0}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    <div>
+      <h1>Logística — Tablero de tareas</h1>
+      <div class="subtitle" id="hdr-subtitle">Clara · 2026 · Colaborativo en tiempo real</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="country-sw">
+      <button class="csw csw-mx active" id="csw-mx" onclick="setCountry('MX',this)">
+        <span class="ctag">MX</span>México
+      </button>
+      <button class="csw csw-co" id="csw-co" onclick="setCountry('CO',this)">
+        <span class="ctag">CO</span>Colombia
+      </button>
+      <button class="csw csw-br" id="csw-br" onclick="setCountry('BR',this)">
+        <span class="ctag">BR</span>Brasil
+      </button>
+    </div>
+    <div class="live-label"><div class="live-dot"></div>En vivo</div>
+    <button class="btn btn-primary" onclick="openAdd()">+ Nueva tarea</button>
+  </div>
+</header>
+
+<div class="country-header" id="country-header" style="display:none">
+  <div class="country-info">
+    <span class="country-badge" id="country-badge"></span>
+    <span style="font-size:11px;color:var(--text3)">Gerente: <strong style="color:var(--text2)">Gerencia Logística</strong></span>
+    <div class="team-chips" id="team-chips"></div>
+  </div>
+  <span class="cnt" id="cnt-country"></span>
+</div>
+
+<div class="toolbar">
+  <div class="search-wrap">
+    <span class="si">⌕</span>
+    <input type="text" id="search" placeholder="Buscar tarea..." oninput="render()">
+  </div>
+  <button class="chip active" onclick="setFilter('all',this)">Todas</button>
+  <button class="chip" onclick="setFilter('Activo',this)">Activas</button>
+  <button class="chip" onclick="setFilter('Deprecado',this)">Deprecadas</button>
+  <div class="cnt" id="cnt">— tareas</div>
+</div>
+
+<div class="owner-bar">
+  <span class="oc-lbl">Colaborador</span>
+  <button class="ochip active" data-ow="all" onclick="setOwner('all',this)">Todos</button>
+  <button class="ochip" data-ow="Carlos" data-country="MX" onclick="setOwner('Carlos',this)"><span class="oav av-c">CT</span>Carlos T. <span style="font-size:9px;font-family:'DM Mono',monospace;margin-left:2px;color:var(--text3)">MX</span></button>
+  <button class="ochip" data-ow="Manuel" data-country="MX" onclick="setOwner('Manuel',this)"><span class="oav av-m">MS</span>Manuel Sanchez <span style="font-size:9px;font-family:'DM Mono',monospace;margin-left:2px;color:var(--text3)">MX</span></button>
+  <button class="ochip" data-ow="Sergio" data-country="CO" onclick="setOwner('Sergio',this)"><span class="oav av-s">SF</span>Sergio Fuquen <span style="font-size:9px;font-family:'DM Mono',monospace;margin-left:2px;color:var(--accent2)">CO</span></button>
+  <button class="ochip" data-ow="Julio" data-country="MX" onclick="setOwner('Julio',this)"><span class="oav av-j">JD</span>Julio Durán <span style="font-size:9px;font-family:'DM Mono',monospace;margin-left:2px;color:var(--text3)">MX</span></button>
+  <button class="ochip" data-ow="Tarea" data-country="both" onclick="setOwner('Tarea',this)"><span class="oav av-t">TJ</span>Tarea en conjunto</button></div>
+
+<div class="table-wrap">
+  <div class="loading" id="loading"><div class="spin"></div>Cargando tareas...</div>
+  <table id="table" style="display:none">
+    <thead><tr>
+      <th style="width:32px">#</th>
+      <th onclick="sort('tarea')">Tarea <span id="s-tarea"></span></th>
+      <th style="width:200px">Descripción</th>
+      <th onclick="sort('estado')" style="width:110px">Estado <span id="s-estado"></span></th>
+      <th onclick="sort('pais')" style="width:80px">País <span id="s-pais"></span></th>
+      <th onclick="sort('owner')" style="width:150px">Owner <span id="s-owner"></span></th>
+      <th onclick="sort('frecuencia')" style="width:110px">Frecuencia <span id="s-frecuencia"></span></th>
+      <th onclick="sort('operacion')" style="width:130px">Operación <span id="s-operacion"></span></th>
+      <th onclick="sort('automatizacion')" style="width:155px">Automatización <span id="s-automatizacion"></span></th>
+      <th style="width:200px">Notas</th>
+      <th style="width:90px">Link</th>
+      <th style="width:60px"></th>
+    </tr></thead>
+    <tbody id="tbody"></tbody>
+  </table>
+  <div class="empty" id="empty" style="display:none">No se encontraron tareas</div>
+</div>
+
+<div class="modal-ov" id="modal">
+  <div class="modal">
+    <h2 id="mtitle">Nueva tarea</h2>
+    <div class="fr"><label>Tarea</label><input type="text" id="f-tarea" placeholder="Nombre de la tarea..."></div>
+    <div class="fr"><label>Descripción</label><textarea id="f-descripcion" placeholder="¿En qué consiste esta tarea? Explica brevemente el proceso..." style="min-height:64px"></textarea></div>
+    <div class="fr"><label>Link / URL</label><input type="text" id="f-url" placeholder="https://..."></div>
+    <div class="fr"><label>Estado</label>
+      <select id="f-estado">
+        <option>Activo</option><option>Deprecado</option><option>Pausado</option><option>En revisión</option>
+      </select>
+    </div>
+    <div class="fr"><label>Owner</label>
+      <select id="f-owner">
+        <option value="">Sin asignar</option>
+        <option>Carlos T.</option><option>Manuel Sanchez</option><option>Julio Durán</option><option>Sergio Fuquen</option><option>Tarea en conjunto</option>
+      </select>
+    </div>
+    <div class="fr"><label>País</label>
+      <select id="f-pais">
+        <option value="">Sin especificar</option>
+        <option>MX</option>
+        <option>CO</option>
+        <option>BR</option>
+        <option>MX + CO</option>
+        <option>MX + BR</option>
+        <option>CO + BR</option>
+        <option>MX + CO + BR</option>
+      </select>
+    </div>
+    <div class="fr"><label>Frecuencia</label>
+      <select id="f-frecuencia">
+        <option value="">—</option><option>Diaria</option><option>Semanal</option>
+        <option>Mensual</option><option>On Demand</option>
+      </select>
+    </div>
+    <div class="fr"><label>Operación</label>
+      <select id="f-operacion">
+        <option>Manual</option><option>Semi-Automatica</option><option>Automatica</option>
+      </select>
+    </div>
+    <div class="fr"><label>Automatización — herramienta</label>
+      <select id="f-automatizacion">
+        <option value="">Sin automatizar</option>
+        <option>N8N</option>
+        <option>N8N + Google Sheets</option>
+        <option>N8N + Zendesk</option>
+        <option>N8N + ClarOps</option>
+        <option>N8N + Metabase</option>
+        <option>Google Sheets + Script</option>
+        <option>Google Sheets + Macro</option>
+        <option>Zendesk (Macros)</option>
+        <option>Kublau</option>
+        <option>ClarOps</option>
+        <option>Metabase</option>
+        <option>Zapier</option>
+        <option>Make (Integromat)</option>
+        <option>Script Python</option>
+        <option>Otro</option>
+      </select>
+    </div>
+    <div class="fr"><label>Notas / Comentarios</label><textarea id="f-notas" placeholder="Comentarios o notas de la tarea..."></textarea></div>
+    <div class="fa">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="save()">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPA_URL = 'https://rewodkwvaepsmtonlptg.supabase.co';
+const SUPA_KEY = 'sb_publishable_JJzeLvk0AUHL_6kxZJxigA_z4D1smc8';
+
+const { createClient } = supabase;
+const db = createClient(SUPA_URL, SUPA_KEY);
+
+let rows = [];
+let editId = null;
+let filterVal = 'all';
+let ownerVal = 'all';
+let countryVal = 'MX';
+let sortKey = 'created_at';
+let sortDir = true;
+let saving = false;
+let expandedNotes = new Set();
+let expandedDesc = new Set();
+
+async function loadRows() {
+  const { data, error } = await db.from('tareas').select('*').order('created_at', { ascending: true });
+  if (error) { toast('Error cargando datos', true); return; }
+  rows = data || [];
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('table').style.display = '';
+  render();
+}
+
+function ownerAv(name) {
+  if (!name) return '<span class="av av-t">?</span>';
+  if (name.startsWith('Carlos')) return `<span class="av av-c">CT</span>`;
+  if (name.startsWith('Manuel')) return `<span class="av av-m">MS</span>`;
+  if (name.startsWith('Sergio')) return `<span class="av av-s">SF</span>`;
+  if (name.startsWith('Julio')) return `<span class="av av-j">JD</span>`;
+  return `<span class="av av-t">TJ</span>`;
+}
+
+function paisHTML(r) {
+  const rp = (r.pais || '').toUpperCase().trim();
+  const o = (r.owner || '').toLowerCase();
+  let p = rp;
+  if (!p) {
+    if (o.startsWith('sergio')) p = 'CO';
+    else if (o.startsWith('carlos') || o.startsWith('manuel') || o.startsWith('julio')) p = 'MX';
+    else p = 'MX';
+  }
+  const flags = {
+    'MX': '🇲🇽', 'CO': '🇨🇴', 'BR': '🇧🇷',
+    'MX + CO': '🇲🇽🇨🇴', 'MX + BR': '🇲🇽🇧🇷', 'CO + BR': '🇨🇴🇧🇷', 'MX + CO + BR': '🇲🇽🇨🇴🇧🇷'
+  };
+  const titles = {
+    'MX': 'México', 'CO': 'Colombia', 'BR': 'Brasil',
+    'MX + CO': 'México y Colombia', 'MX + BR': 'México y Brasil',
+    'CO + BR': 'Colombia y Brasil', 'MX + CO + BR': 'México, Colombia y Brasil'
+  };
+  const flag = flags[p] || '🇲🇽';
+  const title = titles[p] || p;
+  return `<span style="font-size:16px" title="${title}">${flag}</span>`;
+}
+
+function statusHTML(v) {
+  const map = { 'Activo': 's-a', 'Deprecado': 's-d', 'Pausado': 's-p', 'En revisión': 's-r' };
+  return `<span class="sbadge ${map[v] || 's-a'}"><span class="d"></span>${v || '—'}</span>`;
+}
+
+function ownerHTML(v) {
+  if (!v) return '<span style="color:var(--text3);font-size:12px">—</span>';
+  return `<span class="ow">${ownerAv(v)}${v}</span>`;
+}
+
+function opHTML(v) {
+  const map = { 'Manual': 'op-m', 'Semi-Automatica': 'op-s', 'Automatica': 'op-a' };
+  return `<span class="op ${map[v] || 'op-m'}">${v || '—'}</span>`;
+}
+
+function autoHTML(v) {
+  if (!v) return '<span class="auto-no">—</span>';
+  return `<span class="auto-yes" title="${v}">${v}</span>`;
+}
+
+function notaHTML(id, text) {
+  if (!text) return '<span style="color:var(--text3);font-size:11px">—</span>';
+  const SHORT = 50;
+  const expanded = expandedNotes.has(id);
+  if (text.length <= SHORT) return `<span class="nota-full">${text}</span>`;
+  if (expanded) {
+    return `<span class="nota-full">${text}</span><span class="nota-toggle" onclick="toggleNota('${id}',event)">Ver menos</span>`;
+  }
+  return `<span class="nota-short" onclick="toggleNota('${id}',event)">${text.slice(0, SHORT)}…</span><span class="nota-toggle" onclick="toggleNota('${id}',event)">Ver más</span>`;
+}
+
+function descHTML(id, text) {
+  if (!text) return '<span style="color:var(--text3);font-size:11px">—</span>';
+  const SHORT = 55;
+  const expanded = expandedDesc.has(id);
+  if (text.length <= SHORT) return `<span class="desc-cell desc-full">${text}</span>`;
+  if (expanded) {
+    return `<span class="desc-cell desc-full">${text}</span><span class="desc-toggle" onclick="toggleDesc('${id}',event)">Ver menos</span>`;
+  }
+  return `<span class="desc-cell desc-short" onclick="toggleDesc('${id}',event)">${text.slice(0,SHORT)}…</span><span class="desc-toggle" onclick="toggleDesc('${id}',event)">Ver más</span>`;
+}
+
+function toggleDesc(id, e) {
+  e.stopPropagation();
+  if (expandedDesc.has(id)) expandedDesc.delete(id);
+  else expandedDesc.add(id);
+  render();
+}
+
+function toggleNota(id, e) {
+  e.stopPropagation();
+  if (expandedNotes.has(id)) expandedNotes.delete(id);
+  else expandedNotes.add(id);
+  render();
+}
+
+function render() {
+  const q = document.getElementById('search').value.toLowerCase();
+  let list = rows.filter(r => {
+    if (filterVal !== 'all' && r.estado !== filterVal) return false;
+    if (ownerVal !== 'all' && !(r.owner || '').startsWith(ownerVal)) return false;
+    if (countryVal !== 'all') {
+      const rp = (r.pais || '').toUpperCase().trim();
+      let effective = rp;
+      if (!effective) {
+        const o = (r.owner || '').toLowerCase();
+        if (o.startsWith('sergio')) effective = 'CO';
+        else if (o.startsWith('carlos') || o.startsWith('manuel') || o.startsWith('julio')) effective = 'MX';
+        else effective = 'MX';
+      }
+      // A task matches if its pais includes the selected country
+      const parts = effective.split('+').map(x => x.trim());
+      if (!parts.includes(countryVal)) return false;
+    }
+    if (q && !(r.tarea || '').toLowerCase().includes(q) && !(r.notas || '').toLowerCase().includes(q) && !(r.descripcion || '').toLowerCase().includes(q)) return false;
+    return true;
+  });
+
+  if (sortKey) {
+    list.sort((a, b) => {
+      const av = (a[sortKey] || '').toLowerCase();
+      const bv = (b[sortKey] || '').toLowerCase();
+      return av < bv ? (sortDir ? -1 : 1) : av > bv ? (sortDir ? 1 : -1) : 0;
+    });
+  }
+
+  document.getElementById('cnt').textContent = `${list.length} tarea${list.length !== 1 ? 's' : ''}`;
+  document.getElementById('empty').style.display = list.length === 0 ? 'block' : 'none';
+
+  // country header — always visible
+  const ch = document.getElementById('country-header');
+  const cb = document.getElementById('country-badge');
+  const tc = document.getElementById('team-chips');
+  const cc = document.getElementById('cnt-country');
+  ch.style.display = '';
+  if (countryVal === 'MX') {
+    cb.className = 'country-badge cb-mx'; cb.textContent = 'México';
+    tc.innerHTML = '<span class="team-chip">Manuel Sanchez</span><span class="team-chip">Carlos T.</span>';
+  } else if (countryVal === 'CO') {
+    cb.className = 'country-badge cb-co'; cb.textContent = 'Colombia';
+    tc.innerHTML = '<span class="team-chip">Sergio Fuquen</span>';
+  } else {
+    cb.className = 'country-badge cb-br'; cb.textContent = 'Brasil';
+    tc.innerHTML = '<span class="team-chip">—</span>';
+  }
+  cc.textContent = list.length + ' tarea' + (list.length !== 1 ? 's' : '');
+
+  let n = 1;
+  document.getElementById('tbody').innerHTML = list.map(r => {
+    return `
+    <tr class="${r.estado === 'Deprecado' ? 'dep' : ''}">
+      <td class="rn">${n++}</td>
+      <td class="task-name">${r.url ? `<a href="${r.url}" target="_blank">${r.tarea}</a>` : r.tarea}</td>
+      <td>${descHTML(r.id + '_d', r.descripcion)}</td>
+      <td>${statusHTML(r.estado)}</td>
+      <td style="text-align:center">${paisHTML(r)}</td>
+      <td>${ownerHTML(r.owner)}</td>
+      <td><span class="fq">${r.frecuencia || '—'}</span></td>
+      <td>${opHTML(r.operacion)}</td>
+      <td>${autoHTML(r.automatizacion)}</td>
+      <td>${notaHTML(r.id, r.notas)}</td>
+      <td>${r.url ? `<a href="${r.url}" target="_blank" style="display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:5px;background:var(--tag-p);color:var(--accent2);font-size:11px;text-decoration:none;white-space:nowrap;">↗ Link</a>` : '<span style="color:var(--text3);font-size:11px">—</span>'}</td>
+      <td><div class="acts">
+        <button class="ab" onclick="openEdit('${r.id}')" title="Editar">✎</button>
+        <button class="ab del" onclick="del('${r.id}')" title="Eliminar">✕</button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+
+function sort(key) {
+  if (sortKey === key) sortDir = !sortDir;
+  else { sortKey = key; sortDir = true; }
+  ['tarea','estado','owner','frecuencia','operacion','automatizacion','pais'].forEach(k => {
+    const el = document.getElementById('s-' + k);
+    if (el) el.textContent = '';
+  });
+  document.getElementById('s-' + key).textContent = sortDir ? ' ↑' : ' ↓';
+  render();
+}
+
+function setOwner(val, el) {
+  ownerVal = val;
+  document.querySelectorAll('.ochip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function setCountry(val, el) {
+  countryVal = val;
+  ownerVal = 'all';
+  document.querySelectorAll('.csw').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  // reset owner chips active state
+  document.querySelectorAll('.ochip').forEach(c => c.classList.remove('active'));
+  document.querySelector('.ochip[data-ow="all"]').classList.add('active');
+  // show/hide owner chips by country
+  document.querySelectorAll('.ochip[data-country]').forEach(c => {
+    const cc = c.dataset.country;
+    c.style.display = (cc === val || cc === 'both') ? '' : 'none';
+  });
+  render();
+}
+
+function setFilter(val, el) {
+  filterVal = val;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function openAdd() {
+  editId = null;
+  document.getElementById('mtitle').textContent = 'Nueva tarea';
+  document.getElementById('f-tarea').value = '';
+  document.getElementById('f-descripcion').value = '';
+  document.getElementById('f-url').value = '';
+  document.getElementById('f-estado').value = 'Activo';
+  document.getElementById('f-owner').value = '';
+  document.getElementById('f-frecuencia').value = '';
+  document.getElementById('f-operacion').value = 'Manual';
+  document.getElementById('f-automatizacion').value = '';
+  document.getElementById('f-pais').value = countryVal !== 'all' ? countryVal : '';
+  document.getElementById('f-notas').value = '';
+  document.getElementById('modal').classList.add('open');
+  setTimeout(() => document.getElementById('f-tarea').focus(), 100);
+}
+
+function openEdit(id) {
+  const r = rows.find(x => x.id === id);
+  if (!r) return;
+  editId = id;
+  document.getElementById('mtitle').textContent = 'Editar tarea';
+  document.getElementById('f-tarea').value = r.tarea || '';
+  document.getElementById('f-descripcion').value = r.descripcion || '';
+  document.getElementById('f-url').value = r.url || '';
+  document.getElementById('f-estado').value = r.estado || 'Activo';
+  document.getElementById('f-owner').value = r.owner || '';
+  document.getElementById('f-frecuencia').value = r.frecuencia || '';
+  document.getElementById('f-operacion').value = r.operacion || 'Manual';
+  document.getElementById('f-automatizacion').value = r.automatizacion || '';
+  document.getElementById('f-pais').value = r.pais || '';
+  document.getElementById('f-notas').value = r.notas || '';
+  document.getElementById('modal').classList.add('open');
+}
+
+async function save() {
+  if (saving) return;
+  const tarea = document.getElementById('f-tarea').value.trim();
+  if (!tarea) { toast('El nombre de la tarea es requerido', true); return; }
+  saving = true;
+  const data = {
+    tarea,
+    descripcion: document.getElementById('f-descripcion').value.trim(),
+    url: document.getElementById('f-url').value.trim(),
+    estado: document.getElementById('f-estado').value,
+    owner: document.getElementById('f-owner').value,
+    frecuencia: document.getElementById('f-frecuencia').value,
+    operacion: document.getElementById('f-operacion').value,
+    automatizacion: document.getElementById('f-automatizacion').value,
+    pais: document.getElementById('f-pais').value,
+    notas: document.getElementById('f-notas').value.trim(),
+    updated_at: new Date().toISOString()
+  };
+  let error;
+  if (editId) {
+    ({ error } = await db.from('tareas').update(data).eq('id', editId));
+  } else {
+    ({ error } = await db.from('tareas').insert(data));
+  }
+  saving = false;
+  if (error) { toast('Error guardando: ' + error.message, true); return; }
+  closeModal();
+  toast(editId ? 'Tarea actualizada ✓' : 'Tarea agregada ✓');
+}
+
+async function del(id) {
+  if (!confirm('¿Eliminar esta tarea?')) return;
+  const { error } = await db.from('tareas').delete().eq('id', id);
+  if (error) { toast('Error eliminando', true); return; }
+  toast('Tarea eliminada');
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  editId = null;
+}
+
+function toast(msg, err = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── Realtime (websocket) ─────────────────────────────────────────
+let realtimeOk = false;
+
+function setupRealtime() {
+  try {
+    db.channel('tareas-rt-' + Date.now())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'tareas' }, payload => {
+        realtimeOk = true;
+        updateIndicator(true);
+        if (payload.eventType === 'INSERT') {
+          if (!rows.find(r => r.id === payload.new.id)) rows.push(payload.new);
+        } else if (payload.eventType === 'UPDATE') {
+          const i = rows.findIndex(r => r.id === payload.new.id);
+          if (i > -1) rows[i] = payload.new; else rows.push(payload.new);
+        } else if (payload.eventType === 'DELETE') {
+          rows = rows.filter(r => r.id !== payload.old.id);
+        }
+        render();
+      })
+      .subscribe(status => {
+        realtimeOk = status === 'SUBSCRIBED';
+        updateIndicator(realtimeOk);
+      });
+  } catch(e) {
+    realtimeOk = false;
+    updateIndicator(false);
+  }
+}
+
+// ── Polling cada 8 segundos (respaldo garantizado) ───────────────
+let lastPoll = Date.now();
+
+async function poll() {
+  try {
+    const { data, error } = await db.from('tareas').select('*').order('created_at', { ascending: true });
+    if (!error && data) {
+      const changed = JSON.stringify(data) !== JSON.stringify(rows);
+      if (changed) { rows = data; render(); }
+      lastPoll = Date.now();
+      updateIndicator(true);
+    }
+  } catch(e) {}
+}
+
+function updateIndicator(ok) {
+  const dot = document.querySelector('.live-dot');
+  const label = document.querySelector('.live-label');
+  if (!dot) return;
+  if (ok) {
+    dot.style.background = 'var(--green)';
+    label.title = 'Sincronizado';
+  } else {
+    dot.style.background = 'var(--amber)';
+    label.title = 'Reconectando...';
+  }
+}
+
+// Iniciar polling cada 8 segundos
+setInterval(poll, 8000);
+
+// Reconectar Realtime si falla
+setInterval(() => {
+  if (!realtimeOk) setupRealtime();
+}, 30000);
+
+// Cargar datos iniciales e insertar datos por defecto si la tabla está vacía
+async function init() {
+  await loadRows();
+  setupRealtime();
+  // apply initial MX filter on owner chips
+  document.querySelectorAll('.ochip[data-country]').forEach(c => {
+    const cc = c.dataset.country;
+    c.style.display = (cc === 'MX' || cc === 'both') ? '' : 'none';
+  });
+  if (rows.length === 0) {
+    const defaults = [
+      {tarea:'Pulls',estado:'Activo',owner:'Carlos T.',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Incidencias de entrega',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Semi-Automatica'},
+      {tarea:'Zendesk (seguimiento tickets)',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Reemplazo por robo, extravío de fraude',estado:'Activo',owner:'Carlos T.',frecuencia:'Diaria',operacion:'Semi-Automatica'},
+      {tarea:'Creación masiva de usuarios y tarjetas',estado:'Activo',owner:'Carlos T.',frecuencia:'On Demand',operacion:'Manual'},
+      {tarea:'Whats App Service Delivery',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Semi-Automatica'},
+      {tarea:'Control de Cifras',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Mensual',operacion:'Manual'},
+      {tarea:'Inventario',estado:'Activo',owner:'Carlos T.',frecuencia:'Mensual',operacion:'Manual'},
+      {tarea:'Canales de atención SLACK',estado:'Activo',owner:'Carlos T.',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Continuidad del servicio con carriers',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'On Demand',operacion:'Manual'},
+      {tarea:'Cuadre diario de producción',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Seguimiento segmento Enterprise',estado:'Activo',owner:'Tarea en conjunto',frecuencia:'',operacion:'Manual'},
+      {tarea:'Bodega',estado:'Activo',owner:'Tarea en conjunto',frecuencia:'',operacion:'Manual'},
+      {tarea:'Pago facturas proveedores',estado:'Activo',owner:'Carlos T.',frecuencia:'',operacion:'Manual'},
+      {tarea:'Salida Blink de Operaciones',estado:'Deprecado',owner:'',frecuencia:'',operacion:'Manual'},
+      {tarea:'Enviar guías a cancelar a Kublau',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Cancelar tarjetas con leyenda Eliminado Kublau',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Enviar guías a cancelar a DHL',estado:'Activo',owner:'Manuel Sanchez',frecuencia:'Diaria',operacion:'Manual'},
+      {tarea:'Zendesk Whats app',estado:'Activo',owner:'Carlos T.',frecuencia:'Diaria',operacion:'Manual'},
+    ];
+    await db.from('tareas').insert(defaults);
+    await loadRows();
+  }
+}
+
+init();
+</script>
+</body>
+</html>
